@@ -1,0 +1,108 @@
+export component Switch inherits Rectangle {
+    in-out property <bool> checked: false;
+    callback toggled(bool);
+
+    width: 40px; height: 22px;
+    border-radius: 11px;
+    background: checked ? #3b82f6 : #2d3748;
+    animate background { duration: 160ms; easing: ease; }
+
+    Rectangle {
+        x: checked ? parent.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 16px; height: 16px;
+        border-radius: 8px;
+        background: #ffffff;
+        drop-shadow-blur: checked ? 4px : 0px;
+        drop-shadow-color: checked ? rgba(59,130,246,0.6) : transparent;
+        animate x { duration: 160ms; easing: ease; }
+    }
+
+    TouchArea {
+        clicked => { root.checked = !root.checked; root.toggled(root.checked); }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> progress: 0.0;
+    in property <color> fill-color: #3b82f6;
+
+    height: 4px;
+    background: #1a2235;
+    border-radius: 2px;
+
+    Rectangle {
+        x: 0;
+        width: clamp(parent.width * (progress / 100.0), 0px, parent.width);
+        height: parent.height;
+        border-radius: 2px;
+        background: fill-color;
+        animate width { duration: 400ms; easing: ease-out; }
+    }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    callback clicked();
+
+    height: 32px;
+    preferred-width: lbl.preferred-width + 22px;
+    min-width: 56px;
+    border-radius: 7px;
+    border-width: 1px;
+
+    background: danger
+        ? (ta.pressed ? #7f1d1d : (ta.has-hover ? rgba(127,29,29,0.6) : transparent))
+        : primary
+            ? (ta.pressed ? #1d4ed8 : (ta.has-hover ? #2563eb : #1d4ed8))
+            : (ta.pressed ? #1e293b : (ta.has-hover ? rgba(255,255,255,0.06) : transparent));
+
+    border-color: danger
+        ? (ta.has-hover ? #ef4444 : rgba(127,29,29,0.7))
+        : primary ? #3b82f6
+        : (ta.has-hover ? #475569 : #2d3748);
+
+    animate background { duration: 100ms; }
+    animate border-color { duration: 100ms; }
+
+    ta := TouchArea { clicked => { root.clicked(); } }
+
+    lbl := Text {
+        text: root.text;
+        color: danger ? #fca5a5 : primary ? #ffffff : #94a3b8;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+}
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 26px;
+    preferred-width: lbl.preferred-width + 18px;
+    min-width: 40px;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: active ? rgba(59,130,246,0.7) : #2d3748;
+    background: active ? rgba(59,130,246,0.14) : (ta.has-hover ? rgba(255,255,255,0.04) : transparent);
+
+    animate background { duration: 100ms; }
+    animate border-color { duration: 100ms; }
+
+    ta := TouchArea { clicked => { root.clicked(); } }
+
+    lbl := Text {
+        text: root.text;
+        color: active ? #93c5fd : (ta.has-hover ? #94a3b8 : #64748b);
+        font-size: 12px;
+        font-weight: active ? 600 : 400;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        animate color { duration: 100ms; }
+    }
+}

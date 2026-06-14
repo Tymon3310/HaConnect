@@ -1,0 +1,6 @@
+[http]
+multiplexing = false
+
+[net]
+git-fetch-with-cli = true
+retry = 3

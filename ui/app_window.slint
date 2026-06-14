@@ -1,0 +1,1746 @@
+
+import { ScrollView, LineEdit } from "std-widgets.slint";
+import {
+    EntityData,
+    TrayEntityData,
+    MediaPlayerData,
+    PluginOptionData,
+    PluginData,
+} from "structs.slint";
+import {
+    LightIcon,
+    PlugIcon,
+    SensorIcon,
+    PinIcon,
+    CogIcon,
+    MusicIcon,
+    PlayIcon,
+    PauseIcon,
+    SkipNextIcon,
+    SkipPrevIcon,
+    VolumeHighIcon,
+    DragHandleIcon,
+} from "icons.slint";
+import { Switch, Bar, Btn, Chip } from "widgets.slint";
+import { EntityRow } from "entity_row.slint";
+
+export component AppWindow inherits Window {
+    title: "HaConnect";
+    preferred-width: 420px;
+    preferred-height: 680px;
+    background: #080d17;
+
+    
+    in property <string> connection-status: "Offline";
+    in property <string> active-filter: "all";
+    in-out property <string> search-query: "";
+    in property <[EntityData]> entities-list: [];
+    in property <[TrayEntityData]> settings-tray-entities: [];
+    in-out property <[TrayEntityData]> edit-tray-entities: [];
+    in property <int> total-entities-count: 0;
+
+    in property <string> media-status: "Stopped";
+    in property <string> media-title: "Nothing playing";
+    in property <string> media-artist: "";
+    in property <string> media-album: "";
+    in property <image> media-cover-art: @image-url("");
+    in property <[string]> media-active-players: [];
+    in property <[MediaPlayerData]> media-players: [];
+    in property <string> media-selected-player: "";
+    in property <float> media-volume: 1.0;
+    in property <float> media-position: 0.0;
+    in property <float> media-duration: 0.0;
+
+    in property <string> settings-status: "";
+    in property <bool> connection-pulse: false;
+
+    in property <float> system-cpu: 0.0;
+    in property <float> system-cpu-power: 0.0;
+    in property <float> system-gpu: 0.0;
+    in property <float> system-gpu-vram: 0.0;
+    in property <float> system-gpu-power: 0.0;
+    in property <float> system-cpu-temp: 0.0;
+    in property <float> system-gpu-temp: 0.0;
+    in property <float> system-ram: 0.0;
+    in property <float> system-disk: 0.0;
+    in property <string> system-uptime: "0h 0m";
+
+    in-out property <bool> settings-expose-cpu: true;
+    in-out property <bool> settings-expose-ram: true;
+    in-out property <bool> settings-expose-disk: true;
+    in-out property <bool> settings-expose-uptime: true;
+    in-out property <bool> settings-expose-media: true;
+    in-out property <string> settings-connection-mode: "api";
+    in-out property <string> settings-target-endpoint: "";
+
+    in property <[PluginData]> available-plugins: [];
+    in-out property <[PluginData]> edit-plugins: [];
+
+    in-out property <string> edit-connection-mode: "api";
+    in-out property <string> edit-ha-url: "";
+    in-out property <string> edit-ha-token: "";
+    in-out property <string> edit-mqtt-broker: "";
+    in-out property <string> edit-mqtt-username: "";
+    in-out property <string> edit-mqtt-password: "";
+    in-out property <bool> edit-expose-cpu: true;
+    in-out property <bool> edit-expose-ram: true;
+    in-out property <bool> edit-expose-disk: true;
+    in-out property <bool> edit-expose-uptime: true;
+    in-out property <bool> edit-expose-media: true;
+
+    in property <[string]> autocomplete-suggestions: [];
+
+    
+    in property <string> selected-climate-entity: "";
+    in property <string> climate-hvac-mode: "off";
+    in property <float> climate-temperature: 20.0;
+    in property <float> climate-current-temperature: 0.0;
+    in property <float> climate-target-temperature: 20.0;
+    in property <string> climate-fan-mode: "auto";
+    in property <string> climate-preset-mode: "none";
+    in property <string> climate-swing-mode: "off";
+    in property <[string]> climate-hvac-modes: [];
+    in property <[string]> climate-fan-modes: [];
+    in property <[string]> climate-preset-modes: [];
+    in property <[string]> climate-swing-modes: [];
+    in property <float> climate-min-temp: 15.0;
+    in property <float> climate-max-temp: 30.0;
+    in property <float> climate-temp-step: 0.5;
+
+    
+    callback toggle_clicked(string);
+    callback toggle_pin_entity(string);
+    callback refresh_entities();
+    callback search_changed(string);
+    callback filter_changed(string);
+    callback system_action(string);
+    callback media_action(string);
+    callback media_player_action(string, string);
+    callback media_player_selected(string);
+    callback media_volume_set(float);
+    callback media_player_volume_set(string, float);
+    callback save_settings(string, string, string, string, string, string, bool, bool, bool, bool, bool, string);
+    callback plugin_toggled(string, bool);
+    callback plugin_bool_option_toggled(string, string, bool);
+    callback plugin_string_option_changed(string, string, string);
+    callback add_tray_entity(string);
+    callback remove_tray_entity(int);
+    callback move_tray_entity_up(int);
+    callback move_tray_entity_down(int);
+    callback move_pinned_entity_up(int);
+    callback move_pinned_entity_down(int);
+    callback tray_entity_search_changed(string);
+    callback copy_text(string);
+    callback climate_select(string);
+    callback climate_set_hvac_mode(string, string);
+    callback climate_set_temperature(string, float);
+    callback climate_set_fan_mode(string, string);
+    callback climate_set_preset_mode(string, string);
+    callback climate_set_swing_mode(string, string);
+    callback climate_turn_on(string);
+    callback climate_turn_off(string);
+    callback climate_toggle(string);
+
+    
+    VerticalLayout {
+        padding: 0;
+        padding-top: 4px;
+        spacing: 0;
+
+        
+        Rectangle {
+            height: 50px;
+            background: #0c1220;
+
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: #141c2b;
+            }
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                x: 0px;
+                y: -1px;
+                alignment: space-between;
+
+                
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 7px;
+                        alignment: start;
+                        
+                        Rectangle {
+                            width: 6px;
+                            height: 6px;
+                            border-radius: 3px;
+                            background: #3b82f6;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        Text {
+                            text: "HaConnect";
+                            color: #d1d5db;
+                            font-size: 14px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: center;
+
+                    
+                    Rectangle {
+                        height: 28px;
+                        border-radius: 6px;
+                        background: connection-status == "Connected" ? rgba(16,185,129,0.12) : connection-status == "Connecting..." ? rgba(245,158,11,0.12) : rgba(239,68,68,0.12);
+                        border-width: 1px;
+                        border-color: connection-status == "Connected" ? rgba(16,185,129,0.4) : connection-status == "Connecting..." ? rgba(245,158,11,0.4) : rgba(239,68,68,0.4);
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 6px;
+                            alignment: center;
+                            
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    border-radius: 3px;
+                                    background: connection-status == "Connected" ? #10b981 : connection-status == "Connecting..." ? #f59e0b : #ef4444;
+                                    drop-shadow-blur: connection-pulse ? 8px : 0px;
+                                    drop-shadow-color: connection-status == "Connected" ? rgba(16,185,129,0.4) : connection-status == "Connecting..." ? rgba(245,158,11,0.4) : rgba(239,68,68,0.3);
+                                    animate drop-shadow-blur { duration: 1500ms; }
+                                }
+                            }
+
+                            Text {
+                                text: connection-status;
+                                color: connection-status == "Connected" ? #10b981 : connection-status == "Connecting..." ? #f59e0b : #ef4444;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 7px;
+                        background: active-filter == "settings" ? rgba(59,130,246,0.14) : (cog-ta.has-hover ? rgba(255,255,255,0.05) : transparent);
+                        border-width: 1px;
+                        border-color: active-filter == "settings" ? rgba(59,130,246,0.45) : transparent;
+                        animate background { duration: 100ms; }
+
+                        cog-ta := TouchArea {
+                            clicked => {
+                                if root.active-filter == "settings" {
+                                    root.filter_changed("all");
+                                } else {
+                                    root.filter_changed("settings");
+                                }
+                            }
+                        }
+
+                        CogIcon {
+                            fill-color: active-filter == "settings" ? #60a5fa : #4b5563;
+                            x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                            y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                            animate fill-color { duration: 100ms; }
+                        }
+                    }
+                }
+            }
+        }
+
+        
+                        if active-filter != "settings": Rectangle {
+            height: 38px;
+            background: #0c1220;
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: #141c2b;
+            }
+
+            HorizontalLayout {
+                padding-left: 16px;
+                spacing: 2px;
+                alignment: start;
+
+                for tab-info in [
+                    { label: "Devices", key: "all" },
+                    { label: "Media", key: "media" },
+                    { label: "System", key: "system" },
+                ]: Rectangle {
+                    property <bool> is-active:
+                        (tab-info.key == "all" && (active-filter == "all" || active-filter == "light" || active-filter == "switch" || active-filter == "sensor" || active-filter == "climate" || active-filter == "pinned")) || active-filter == tab-info.key;
+
+                    height: 42px;
+                    preferred-width: tab-lbl.preferred-width + 22px;
+                    background: transparent;
+
+                    
+                    Rectangle {
+                        y: parent.height - 2px;
+                        height: 2px;
+                        background: is-active ? #3b82f6 : transparent;
+                        animate background { duration: 140ms; }
+                    }
+
+                    tab-ta := TouchArea {
+                        clicked => {
+                            if tab-info.key == "all" {
+                                root.filter_changed("all");
+                            } else {
+                                root.filter_changed(tab-info.key);
+                            }
+                        }
+                    }
+
+                    tab-lbl := Text {
+                        text: tab-info.label;
+                        color: is-active ? #d1d5db : #4b5563;
+                        font-size: 13px;
+                        font-weight: is-active ? 600 : 400;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                        animate color { duration: 140ms; }
+                    }
+                }
+            }
+        }
+
+        
+        if active-filter == "all" || active-filter == "light" || active-filter == "switch" || active-filter == "sensor" || active-filter == "climate" || active-filter == "pinned": VerticalLayout {
+            spacing: 8px;
+            padding-top: 12px;
+            padding-right: 12px;
+            padding-bottom: 8px;
+            padding-left: 12px;
+
+            
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Chip {
+                    text: "All";
+                    active: active-filter == "all";
+                    clicked => {
+                        root.filter_changed("all");
+                    }
+                }
+
+                Chip {
+                    text: "Lights";
+                    active: active-filter == "light";
+                    clicked => {
+                        root.filter_changed("light");
+                    }
+                }
+
+                Chip {
+                    text: "Switches";
+                    active: active-filter == "switch";
+                    clicked => {
+                        root.filter_changed("switch");
+                    }
+                }
+
+                Chip {
+                    text: "Sensors";
+                    active: active-filter == "sensor";
+                    clicked => {
+                        root.filter_changed("sensor");
+                    }
+                }
+
+                Chip {
+                    text: "Climate";
+                    active: active-filter == "climate";
+                    clicked => {
+                        root.filter_changed("climate");
+                    }
+                }
+
+                Chip {
+                    text: "Pinned";
+                    active: active-filter == "pinned";
+                    clicked => {
+                        root.filter_changed("pinned");
+                    }
+                }
+            }
+
+            
+            Rectangle {
+                height: 36px;
+                border-radius: 7px;
+                border-width: 1px;
+                border-color: #2d3748;
+                background: #0c1220;
+                horizontal-stretch: 1;
+
+                HorizontalLayout {
+                    
+                    
+                    LineEdit {
+                        placeholder-text: "Filter entities…";
+                        font-size: 13px;
+                        height: 100%;
+                        text <=> root.search-query;
+                        edited(t) => {
+                            root.search_changed(t);
+                        }
+                    }
+                }
+            }
+        }
+
+        
+        VerticalLayout {
+            vertical-stretch: 1;
+
+            
+            if active-filter == "all" || active-filter == "light" || active-filter == "switch" || active-filter == "sensor" || active-filter == "climate" || active-filter == "pinned": VerticalLayout {
+
+                
+                Rectangle {
+                    height: 28px;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: space-between;
+                        Text {
+                            text: entities-list.length + " / " + total-entities-count;
+                            color: #475569;
+                            font-size: 11px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                        }
+
+                        if total-entities-count > 60: Text {
+                            text: "use search to see more";
+                            color: #475569;
+                            font-size: 11px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                ScrollView {
+                    VerticalLayout {
+                        alignment: start;
+                        padding-right: 6px;
+
+                        if entities-list.length == 0: Rectangle {
+                            height: 100px;
+                            Text {
+                                text: "No entities found";
+                                color: #2d3748;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        for entity[idx] in entities-list: EntityRow {
+                            id: entity.id;
+                            name: entity.name;
+                            state: entity.state;
+                            entity-type: entity.entity_type;
+                            pinned: entity.pinned;
+                            show-drag: active-filter == "pinned";
+                            toggle => {
+                                if entity.entity_type == "climate" {
+                                    root.climate-select(entity.id);
+                                } else {
+                                    root.toggle_clicked(entity.id);
+                                }
+                            }
+                            pin-clicked => {
+                                root.toggle_pin_entity(entity.id);
+                            }
+                            copy-text(text) => {
+                                root.copy_text(text);
+                            }
+                            drag-up => {
+                                root.move_pinned_entity_up(idx);
+                            }
+                            drag-down => {
+                                root.move_pinned_entity_down(idx);
+                            }
+                        }
+
+                        Rectangle {
+                            height: 10px;
+                        }
+                    }
+                }
+
+                
+                if selected-climate-entity != "": Rectangle {
+                    background: #0c1220;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: #1e293b;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: "Climate Control";
+                                color: #e2e8f0;
+                                font-size: 14px;
+                                font-weight: 700;
+                            }
+
+                            Rectangle {
+                                width: 26px;
+                                height: 26px;
+                                border-radius: 6px;
+                                background: close-climate-ta.has-hover ? rgba(255,255,255,0.1) : transparent;
+                                close-climate-ta := TouchArea {
+                                    clicked => {
+                                        root.climate-select("");
+                                    }
+                                }
+
+                                Text {
+                                    text: "x";
+                                    color: #64748b;
+                                    font-size: 14px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: selected-climate-entity;
+                            color: #64748b;
+                            font-size: 11px;
+                            overflow: elide;
+                        }
+
+                        
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: "Current";
+                                color: #9ca3af;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: climate-current-temperature > 0.0 ? round(climate-current-temperature * 10) / 10 + " °C" : "--";
+                                color: #3b82f6;
+                                font-size: 14px;
+                                font-weight: 700;
+                            }
+                        }
+
+                        
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Target Temperature";
+                                color: #9ca3af;
+                                font-size: 11px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: space-between;
+                                Rectangle {
+                                    width: 36px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: temp-down-ta.has-hover ? rgba(255,255,255,0.1) : #1e293b;
+                                    temp-down-ta := TouchArea {
+                                        clicked => {
+                                            let new-temp = max(climate-min-temp, climate-target-temperature - climate-temp-step);
+                                            root.climate-set-temperature(selected-climate-entity, new-temp);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: "-";
+                                        color: #e2e8f0;
+                                        font-size: 18px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 80px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #1e293b;
+                                    Text {
+                                        text: round(climate-target-temperature * 10) / 10 + " °C";
+                                        color: #e2e8f0;
+                                        font-size: 16px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 36px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: temp-up-ta.has-hover ? rgba(255,255,255,0.1) : #1e293b;
+                                    temp-up-ta := TouchArea {
+                                        clicked => {
+                                            let new-temp = min(climate-max-temp, climate-target-temperature + climate-temp-step);
+                                            root.climate-set-temperature(selected-climate-entity, new-temp);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: "+";
+                                        color: #e2e8f0;
+                                        font-size: 18px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        if climate-hvac-modes.length > 0: VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Mode";
+                                color: #9ca3af;
+                                font-size: 11px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                for mode in climate-hvac-modes: Rectangle {
+                                    height: 30px;
+                                    border-radius: 6px;
+                                    background: mode == climate-hvac-mode ? #1e40af : #1e293b;
+                                    border-width: 1px;
+                                    border-color: mode == climate-hvac-mode ? #3b82f6 : #334155;
+                                    mode-ta := TouchArea {
+                                        clicked => {
+                                            root.climate-set-hvac-mode(selected-climate-entity, mode);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: mode;
+                                        color: mode == climate-hvac-mode ? #ffffff : #9ca3af;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        if climate-fan-modes.length > 0: VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Fan";
+                                color: #9ca3af;
+                                font-size: 11px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                for mode in climate-fan-modes: Rectangle {
+                                    height: 30px;
+                                    border-radius: 6px;
+                                    background: mode == climate-fan-mode ? #1e40af : #1e293b;
+                                    border-width: 1px;
+                                    border-color: mode == climate-fan-mode ? #3b82f6 : #334155;
+                                    fan-ta := TouchArea {
+                                        clicked => {
+                                            root.climate-set-fan-mode(selected-climate-entity, mode);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: mode;
+                                        color: mode == climate-fan-mode ? #ffffff : #9ca3af;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        if climate-preset-modes.length > 0: VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Preset";
+                                color: #9ca3af;
+                                font-size: 11px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                for mode in climate-preset-modes: Rectangle {
+                                    height: 30px;
+                                    border-radius: 6px;
+                                    background: mode == climate-preset-mode ? #1e40af : #1e293b;
+                                    border-width: 1px;
+                                    border-color: mode == climate-preset-mode ? #3b82f6 : #334155;
+                                    preset-ta := TouchArea {
+                                        clicked => {
+                                            root.climate-set-preset-mode(selected-climate-entity, mode);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: mode;
+                                        color: mode == climate-preset-mode ? #ffffff : #9ca3af;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        if climate-swing-modes.length > 0: VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Swing";
+                                color: #9ca3af;
+                                font-size: 11px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                for mode in climate-swing-modes: Rectangle {
+                                    height: 30px;
+                                    border-radius: 6px;
+                                    background: mode == climate-swing-mode ? #1e40af : #1e293b;
+                                    border-width: 1px;
+                                    border-color: mode == climate-swing-mode ? #3b82f6 : #334155;
+                                    swing-ta := TouchArea {
+                                        clicked => {
+                                            root.climate-set-swing-mode(selected-climate-entity, mode);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: mode;
+                                        color: mode == climate-swing-mode ? #ffffff : #9ca3af;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Rectangle {
+                                width: 100%;
+                                height: 34px;
+                                border-radius: 8px;
+                                background: climate-on-ta.has-hover ? #065f46 : #064e3b;
+                                climate-on-ta := TouchArea {
+                                    clicked => {
+                                        root.climate-turn-on(selected-climate-entity);
+                                    }
+                                }
+
+                                Text {
+                                    text: "Turn On";
+                                    color: #10b981;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Rectangle {
+                                width: 100%;
+                                height: 34px;
+                                border-radius: 8px;
+                                background: climate-off-ta.has-hover ? #7f1d1d : #991b1b;
+                                climate-off-ta := TouchArea {
+                                    clicked => {
+                                        root.climate-turn-off(selected-climate-entity);
+                                    }
+                                }
+
+                                Text {
+                                    text: "Turn Off";
+                                    color: #f87171;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            
+            if active-filter == "media": ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding: 16px;
+                    spacing: 14px;
+
+                    if media-players.length == 0: Rectangle {
+                        height: 80px;
+                        Text {
+                            text: "No media players active";
+                            color: #2d3748;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    for player in media-players: Rectangle {
+                        background: #0c1220;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: player.status == "Playing" ? rgba(16,185,129,0.35) : #141c2b;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 14px;
+                                alignment: start;
+
+                                Rectangle {
+                                    width: 58px;
+                                    height: 58px;
+                                    border-radius: 8px;
+                                    background: #141c2b;
+                                    clip: true;
+                                    if player.cover_art.width > 0 && player.cover_art.height > 0: Image {
+                                        source: player.cover_art;
+                                        width: 100%;
+                                        height: 100%;
+                                        image-fit: cover;
+                                    }
+                                    if player.cover_art.width == 0 || player.cover_art.height == 0: MusicIcon {
+                                        fill-color: player.status == "Playing" ? #3b82f6 : #2d3748;
+                                        width: 26px;
+                                        height: 26px;
+                                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    spacing: 4px;
+                                    Text {
+                                        text: player.title;
+                                        color: #e2e8f0;
+                                        font-size: 15px;
+                                        font-weight: 700;
+                                        overflow: elide;
+                                    }
+
+                                    Text {
+                                        text: player.artist != "" ? player.artist : player.player;
+                                        color: #9ca3af;
+                                        font-size: 12px;
+                                        overflow: elide;
+                                    }
+
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Rectangle {
+                                            width: 6px;
+                                            height: 6px;
+                                            border-radius: 3px;
+                                            background: player.status == "Playing" ? #10b981 : #2d3748;
+                                            y: (parent.height - self.height) / 2;
+                                        }
+
+                                        Text {
+                                            text: player.status + " · " + player.player;
+                                            color: player.status == "Playing" ? #10b981 : #6b7280;
+                                            font-size: 10px;
+                                            font-weight: 600;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if player.duration > 0.0: VerticalLayout {
+                                spacing: 4px;
+                                Rectangle {
+                                    height: 3px;
+                                    border-radius: 2px;
+                                    background: #1e293b;
+                                    Rectangle {
+                                        width: clamp((player.position / player.duration) * parent.width, 0px, parent.width);
+                                        height: 3px;
+                                        border-radius: 2px;
+                                        background: #3b82f6;
+                                        x: 0;
+                                    }
+
+                                    prog-ta := TouchArea {
+                                        width: 100%;
+                                        height: 10px;
+                                        y: -4px;
+                                        clicked => {
+                                            let new_pos = player.duration * ((self.mouse-x / 1px) / (self.width / 1px));
+                                            root.media_player_action(player.player, "seek:" + new_pos);
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        text: floor(player.position / 60) + ":" + (mod(floor(player.position), 60) < 10 ? "0" : "") + floor(mod(player.position, 60));
+                                        color: #6b7280;
+                                        font-size: 10px;
+                                    }
+
+                                    Text {
+                                        text: floor(player.duration / 60) + ":" + (mod(floor(player.duration), 60) < 10 ? "0" : "") + floor(mod(player.duration, 60));
+                                        color: #6b7280;
+                                        font-size: 10px;
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 12px;
+
+                                Rectangle {
+                                    width: 40px;
+                                    height: 40px;
+                                    border-radius: 8px;
+                                    background: prev-ta.has-hover ? rgba(255, 255, 255, 0.1) : transparent;
+                                    SkipPrevIcon {
+                                        fill-color: #9ca3af;
+                                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                    }
+
+                                    prev-ta := TouchArea {
+                                        clicked => {
+                                            root.media_player_action(player.player, "previous");
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 50px;
+                                    height: 50px;
+                                    border-radius: 10px;
+                                    background: play-ta.pressed ? #1e3a8a : (play-ta.has-hover ? #1d4ed8 : #1e40af);
+                                    clip: true;
+                                    if player.status == "Playing": PauseIcon {
+                                        fill-color: #ffffff;
+                                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                    }
+                                    if player.status != "Playing": PlayIcon {
+                                        fill-color: #ffffff;
+                                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                    }
+                                    play-ta := TouchArea {
+                                        clicked => {
+                                            root.media_player_action(player.player, "play-pause");
+                                        }
+                                    }
+
+                                    animate background { duration: 100ms; }
+                                }
+
+                                Rectangle {
+                                    width: 40px;
+                                    height: 40px;
+                                    border-radius: 8px;
+                                    background: next-ta.has-hover ? rgba(255, 255, 255, 0.1) : transparent;
+                                    SkipNextIcon {
+                                        fill-color: #9ca3af;
+                                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                    }
+
+                                    next-ta := TouchArea {
+                                        clicked => {
+                                            root.media_player_action(player.player, "next");
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 8px;
+
+                                VolumeHighIcon {
+                                    fill-color: #6b7280;
+                                }
+
+                                Rectangle {
+                                    width: 100%;
+                                    height: 3px;
+                                    border-radius: 2px;
+                                    background: #1e293b;
+                                    Rectangle {
+                                        width: clamp(player.volume * parent.width, 0px, parent.width);
+                                        height: 3px;
+                                        border-radius: 2px;
+                                        background: #3b82f6;
+                                        x: 0;
+                                    }
+
+                                    vol-ta := TouchArea {
+                                        width: 100%;
+                                        height: 14px;
+                                        y: -6px;
+                                        moved => {
+                                            root.media_player_volume_set(player.player, max(0.0, min(1.0, (self.mouse-x / 1px) / (self.width / 1px))));
+                                        }
+                                        clicked => {
+                                            root.media_player_volume_set(player.player, max(0.0, min(1.0, (self.mouse-x / 1px) / (self.width / 1px))));
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: floor(player.volume * 100) + "%";
+                                    color: #6b7280;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    width: 30px;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            
+            if active-filter == "system": ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding: 18px;
+                    spacing: 18px;
+
+                    VerticalLayout {
+                        spacing: 14px;
+
+                        Text {
+                            text: "Performance";
+                            color: #374151;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        
+                        VerticalLayout {
+                            spacing: 5px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "CPU";
+                                    color: #6b7280;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: system-cpu-power > 0.0 ? round(system-cpu) + "% · " + round(system-cpu-power) + " W" + (system-cpu-temp > 0.0 ? " · " + round(system-cpu-temp) + " °C" : "") : round(system-cpu) + "%";
+                                    color: #9ca3af;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            Bar {
+                                progress: system-cpu;
+                                fill-color: #3b82f6;
+                            }
+                        }
+
+                        
+                        VerticalLayout {
+                            spacing: 5px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "RAM";
+                                    color: #6b7280;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: round(system-ram) + "%";
+                                    color: #9ca3af;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            Bar {
+                                progress: system-ram;
+                                fill-color: #8b5cf6;
+                            }
+                        }
+
+                        
+                        if system-gpu > 0.0 || system-gpu-vram > 0.0: VerticalLayout {
+                            spacing: 5px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "GPU";
+                                    color: #6b7280;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: system-gpu-power > 0.0 ? round(system-gpu) + "% · VRAM " + round(system-gpu-vram) + "% · " + round(system-gpu-power) + " W" + (system-gpu-temp > 0.0 ? " · " + round(system-gpu-temp) + " °C" : "") : round(system-gpu) + "% · VRAM " + round(system-gpu-vram) + "%" + (system-gpu-temp > 0.0 ? " · " + round(system-gpu-temp) + " °C" : "");
+                                    color: #9ca3af;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            Bar {
+                                progress: system-gpu;
+                                fill-color: #10b981;
+                            }
+                        }
+
+                        
+                        VerticalLayout {
+                            spacing: 5px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "Disk";
+                                    color: #6b7280;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: round(system-disk) + "%";
+                                    color: #9ca3af;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            Bar {
+                                progress: system-disk;
+                                fill-color: #f59e0b;
+                            }
+                        }
+
+                        Rectangle {
+                            height: 1px;
+                            background: #141c2b;
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: "Uptime";
+                                color: #6b7280;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: system-uptime;
+                                color: #9ca3af;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: #141c2b;
+                    }
+
+                    VerticalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: "Power";
+                            color: #374151;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Btn {
+                                text: "Reboot";
+                                clicked => {
+                                    root.system_action("reboot");
+                                }
+                            }
+
+                            Btn {
+                                text: "Shutdown";
+                                danger: true;
+                                clicked => {
+                                    root.system_action("shutdown");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            
+            if active-filter == "settings": ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding: 18px;
+                    padding-right: 24px;
+                    spacing: 20px;
+
+                    
+                    if settings-status != "": Rectangle {
+                        height: 34px;
+                        border-radius: 7px;
+                        background: rgba(16,185,129,0.07);
+                        border-width: 1px;
+                        border-color: rgba(16,185,129,0.25);
+                        Text {
+                            text: settings-status;
+                            color: #10b981;
+                            font-size: 12px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: "Connection mode";
+                            color: #374151;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Chip {
+                                text: "API";
+                                active: edit-connection-mode == "api";
+                                clicked => {
+                                    root.edit-connection-mode = "api";
+                                }
+                            }
+
+                            Chip {
+                                text: "MQTT";
+                                active: edit-connection-mode == "mqtt";
+                                clicked => {
+                                    root.edit-connection-mode = "mqtt";
+                                }
+                            }
+
+                            Chip {
+                                text: "Hybrid";
+                                active: edit-connection-mode == "hybrid";
+                                clicked => {
+                                    root.edit-connection-mode = "hybrid";
+                                }
+                            }
+                        }
+                    }
+
+                    if edit-connection-mode == "api" || edit-connection-mode == "hybrid": VerticalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Home Assistant URL";
+                                color: #374151;
+                                font-size: 11px;
+                            }
+
+                            LineEdit {
+                                text <=> root.edit-ha-url;
+                                font-size: 13px;
+                                height: 32px;
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Long-lived access token";
+                                color: #374151;
+                                font-size: 11px;
+                            }
+
+                            LineEdit {
+                                text <=> root.edit-ha-token;
+                                font-size: 13px;
+                                height: 32px;
+                                input-type: InputType.password;
+                            }
+                        }
+                    }
+
+                    if edit-connection-mode == "mqtt" || edit-connection-mode == "hybrid": VerticalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "MQTT broker (host:port)";
+                                color: #374151;
+                                font-size: 11px;
+                            }
+
+                            LineEdit {
+                                text <=> root.edit-mqtt-broker;
+                                font-size: 13px;
+                                height: 32px;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: "Username";
+                                    color: #374151;
+                                    font-size: 11px;
+                                }
+
+                                LineEdit {
+                                    text <=> root.edit-mqtt-username;
+                                    font-size: 13px;
+                                    height: 32px;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: "Password";
+                                    color: #374151;
+                                    font-size: 11px;
+                                }
+
+                                LineEdit {
+                                    text <=> root.edit-mqtt-password;
+                                    font-size: 13px;
+                                    height: 32px;
+                                    input-type: InputType.password;
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: #141c2b;
+                    }
+
+                    
+                    VerticalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "Plugins";
+                            color: #374151;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        if edit-plugins.length == 0: Text {
+                            text: "No plugins available";
+                            color: #2d3748;
+                            font-size: 11px;
+                        }
+
+                        for plugin in edit-plugins: VerticalLayout {
+                            spacing: 8px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                height: 28px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: plugin.name;
+                                        color: #6b7280;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                    }
+                                }
+
+                                Switch {
+                                    checked: plugin.enabled;
+                                    toggled(v) => {
+                                        root.plugin_toggled(plugin.id, v);
+                                    }
+                                }
+                            }
+
+                            if plugin.description != "": Text {
+                                text: plugin.description;
+                                color: #4b5563;
+                                font-size: 10px;
+                                wrap: word-wrap;
+                            }
+                            if plugin.options.length > 0 && plugin.enabled: VerticalLayout {
+                                spacing: 8px;
+                                padding-left: 10px;
+                                for option in plugin.options: VerticalLayout {
+                                    spacing: 4px;
+                                    if option.option_type == "Boolean": HorizontalLayout {
+                                        alignment: space-between;
+                                        height: 28px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text {
+                                                text: option.label;
+                                                color: #6b7280;
+                                                font-size: 12px;
+                                            }
+                                        }
+
+                                        Switch {
+                                            checked: option.value_bool;
+                                            toggled(v) => {
+                                                root.plugin_bool_option_toggled(plugin.id, option.key, v);
+                                            }
+                                        }
+                                    }
+                                    if option.option_type == "String": VerticalLayout {
+                                        spacing: 4px;
+                                        Text {
+                                            text: option.label;
+                                            color: #6b7280;
+                                            font-size: 12px;
+                                        }
+
+                                        LineEdit {
+                                            text: option.value_string;
+                                            font-size: 12px;
+                                            height: 30px;
+                                            edited(v) => {
+                                                root.plugin_string_option_changed(plugin.id, option.key, v);
+                                            }
+                                        }
+                                    }
+                                    if option.description != "": Text {
+                                        text: option.description;
+                                        color: #374151;
+                                        font-size: 10px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: #141c2b;
+                    }
+
+                    
+                    VerticalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: "System tray entities";
+                            color: #374151;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            new-ent-input := LineEdit {
+                                placeholder-text: "Search entity ID…";
+                                font-size: 12px;
+                                height: 32px;
+                                horizontal-stretch: 1;
+                                edited(v) => {
+                                    root.tray_entity_search_changed(v);
+                                }
+                            }
+
+                            Btn {
+                                text: "Add";
+                                primary: true;
+                                clicked => {
+                                    if new-ent-input.text != "" {
+                                        root.add_tray_entity(new-ent-input.text);
+                                        new-ent-input.text = "";
+                                        root.tray_entity_search_changed("");
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        if autocomplete-suggestions.length > 0: HorizontalLayout {
+                            spacing: 5px;
+                            alignment: start;
+                            for sug in autocomplete-suggestions: Rectangle {
+                                height: 22px;
+                                background: #0c1220;
+                                border-radius: 5px;
+                                border-width: 1px;
+                                border-color: #2d3748;
+                                sug-ta := TouchArea {
+                                    clicked => {
+                                        root.add_tray_entity(sug);
+                                        new-ent-input.text = "";
+                                        root.tray_entity_search_changed("");
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 7px;
+                                    padding-right: 7px;
+                                    Text {
+                                        text: sug;
+                                        color: #4b5563;
+                                        font-size: 10px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        if edit-tray-entities.length == 0: Text {
+                            text: "Empty — defaults to all lights & switches";
+                            color: #2d3748;
+                            font-size: 11px;
+                        }
+
+                        for ent[idx] in edit-tray-entities: Rectangle {
+                            height: 34px;
+                            background: trow-ta.has-hover ? rgba(255,255,255,0.02) : transparent;
+                            border-radius: 5px;
+                            animate background { duration: 80ms; }
+
+                            trow-ta := TouchArea { }
+
+                            HorizontalLayout {
+                                padding-left: 4px;
+                                padding-right: 0px;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: 7px;
+                                    alignment: start;
+                                    
+                                    Rectangle {
+                                        width: 18px;
+                                        DragHandleIcon {
+                                            fill-color: trow-dh.has-hover ? #4b5563 : #2d3748;
+                                            x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                                            y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                                            animate fill-color { duration: 80ms; }
+                                        }
+
+                                        property <int> trow-drag-steps: 0;
+                                        trow-dh := TouchArea {
+                                            pointer-event(evt) => {
+                                                if evt.kind == PointerEventKind.down {
+                                                    parent.trow-drag-steps = 0;
+                                                }
+                                                if evt.kind == PointerEventKind.move && self.pressed {
+                                                    if self.mouse-y < (-34px * (parent.trow-drag-steps + 1)) && idx > 0 {
+                                                        parent.trow-drag-steps -= 1;
+                                                        root.move_tray_entity_up(idx);
+                                                    }
+                                                    if self.mouse-y > (34px * (-parent.trow-drag-steps + 1)) && idx < root.edit-tray-entities.length - 1 {
+                                                        parent.trow-drag-steps += 1;
+                                                        root.move_tray_entity_down(idx);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: ent.name != "" && ent.name != ent.id ? ent.name + " · " + ent.id : ent.id;
+                                            color: #6b7280;
+                                            font-size: 12px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 3px;
+                                    alignment: end;
+                                    if idx > 0: Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                        border-radius: 5px;
+                                        background: up-ta.has-hover ? rgba(255,255,255,0.06) : #0c1220;
+                                        border-width: 1px;
+                                        border-color: #2d3748;
+                                        up-ta := TouchArea {
+                                            clicked => {
+                                                root.move_tray_entity_up(idx);
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "↑";
+                                            color: #4b5563;
+                                            font-size: 12px;
+                                            vertical-alignment: center;
+                                            horizontal-alignment: center;
+                                        }
+                                    }
+                                    if idx == 0: Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                    }
+
+                                    if idx < edit-tray-entities.length - 1: Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                        border-radius: 5px;
+                                        background: dn-ta.has-hover ? rgba(255,255,255,0.06) : #0c1220;
+                                        border-width: 1px;
+                                        border-color: #2d3748;
+                                        dn-ta := TouchArea {
+                                            clicked => {
+                                                root.move_tray_entity_down(idx);
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "↓";
+                                            color: #4b5563;
+                                            font-size: 12px;
+                                            vertical-alignment: center;
+                                            horizontal-alignment: center;
+                                        }
+                                    }
+                                    if idx == edit-tray-entities.length - 1: Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                    }
+
+                                    Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                        border-radius: 5px;
+                                        background: del-ta.has-hover ? rgba(239,68,68,0.12) : transparent;
+                                        border-width: 1px;
+                                        border-color: del-ta.has-hover ? rgba(239,68,68,0.4) : transparent;
+                                        animate background { duration: 80ms; }
+                                        del-ta := TouchArea {
+                                            clicked => {
+                                                root.remove_tray_entity(idx);
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "×";
+                                            color: del-ta.has-hover ? #f87171 : #374151;
+                                            font-size: 14px;
+                                            font-weight: 600;
+                                            vertical-alignment: center;
+                                            horizontal-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: #141c2b;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Btn {
+                            text: "Sync entities";
+                            clicked => {
+                                root.refresh_entities();
+                            }
+                        }
+
+                        Btn {
+                            text: "Save settings";
+                            primary: true;
+                            clicked => {
+                                root.save_settings(
+                                    root.edit-connection-mode,
+                                    root.edit-ha-url, root.edit-ha-token,
+                                    root.edit-mqtt-broker, root.edit-mqtt-username, root.edit-mqtt-password,
+                                    root.edit-expose-cpu, root.edit-expose-ram, root.edit-expose-disk,
+                                    root.edit-expose-uptime, root.edit-expose-media,
+                                    "");
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 6px;
+                    }
+                }
+            }
+        }
+    }
+}

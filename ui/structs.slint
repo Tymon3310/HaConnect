@@ -1,0 +1,41 @@
+export struct EntityData {
+    id: string,
+    name: string,
+    state: string,
+    entity_type: string,
+    pinned: bool,
+}
+
+export struct TrayEntityData {
+    id: string,
+    name: string,
+}
+
+export struct MediaPlayerData {
+    player: string,
+    status: string,
+    title: string,
+    artist: string,
+    album: string,
+    volume: float,
+    position: float,
+    duration: float,
+    cover_art: image,
+}
+
+export struct PluginOptionData {
+    key: string,
+    label: string,
+    description: string,
+    option_type: string,
+    value_bool: bool,
+    value_string: string,
+}
+
+export struct PluginData {
+    id: string,
+    name: string,
+    description: string,
+    enabled: bool,
+    options: [PluginOptionData],
+}

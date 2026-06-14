@@ -1,0 +1,178 @@
+import { LightIcon, PlugIcon, SensorIcon, PinIcon, DragHandleIcon } from "icons.slint";
+import { Switch } from "widgets.slint";
+
+export component EntityRow inherits Rectangle {
+    in property <string> id;
+    in property <string> name;
+    in property <string> state;
+    in property <string> entity-type;
+    in property <bool> pinned;
+    in property <bool> show-drag: false;
+    property <int> drag-steps: 0;
+    callback toggle();
+    callback pin-clicked();
+    callback drag-up();
+    callback drag-down();
+    callback copy-text(string);
+
+    height: 54px;
+    background: row-ta.has-hover ? rgba(255, 255, 255, 0.03) : transparent;
+    animate background { duration: 80ms; }
+
+    if state == "on" : Rectangle {
+        x: 0; y: 12px;
+        width: 2px;
+        height: parent.height - 24px;
+        border-radius: 1px;
+        background: entity-type == "light" ? #f59e0b
+            : entity-type == "switch" ? #10b981
+            : #3b82f6;
+    }
+
+    row-ta := TouchArea { clicked => { root.toggle(); } }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 10px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+
+            if show-drag : Rectangle {
+                width: 20px;
+                DragHandleIcon {
+                    fill-color: drag-ta.has-hover ? #64748b : #334155;
+                    x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                    y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                    animate fill-color { duration: 80ms; }
+                }
+                drag-ta := TouchArea {
+                    pointer-event(evt) => {
+                        if evt.kind == PointerEventKind.down {
+                            root.drag-steps = 0;
+                        }
+                        if evt.kind == PointerEventKind.move && self.pressed {
+                            if self.mouse-y < (-54px * (root.drag-steps + 1)) {
+                                root.drag-steps -= 1;
+                                root.drag-up();
+                            }
+                            if self.mouse-y > (54px * (-root.drag-steps + 1)) {
+                                root.drag-steps += 1;
+                                root.drag-down();
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: 20px;
+                height: 54px;
+                if entity-type == "light" : LightIcon {
+                    fill-color: state == "on" ? #f59e0b : #374151;
+                    x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                    y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                }
+                if entity-type == "switch" : PlugIcon {
+                    fill-color: state == "on" ? #10b981 : #374151;
+                    x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                    y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                }
+                if entity-type != "light" && entity-type != "switch" : SensorIcon {
+                    fill-color: #3b82f6;
+                    x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                    y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Rectangle {
+                    height: name-ti.preferred-height;
+                    name-ta := TouchArea { clicked => { root.copy-text(root.name); } }
+                    name-ti := Text {
+                        text: name;
+                        color: name-ta.has-hover ? #e2e8f0 : (state == "on" ? #f1f5f9 : #94a3b8);
+                        font-size: 13px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                }
+                Rectangle {
+                    height: id-ti.preferred-height;
+                    id-ta := TouchArea { clicked => { root.copy-text(root.id); } }
+                    id-ti := Text {
+                        text: id;
+                        color: id-ta.has-hover ? #64748b : #374151;
+                        font-size: 10px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+
+            if entity-type == "light" || entity-type == "switch" : VerticalLayout {
+                alignment: center;
+                Switch {
+                    checked: state == "on";
+                    toggled(_) => { root.toggle(); }
+                }
+            }
+            if entity-type == "sensor" : VerticalLayout {
+                alignment: center;
+                Text {
+                    text: state;
+                    color: #3b82f6;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+            }
+            if entity-type == "climate" : VerticalLayout {
+                alignment: center;
+                Text {
+                    text: state;
+                    color: #38bdf8;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 26px; height: 26px;
+                    border-radius: 6px;
+                    background: pinned ? rgba(59, 130, 246, 0.14)
+                        : (pin-ta.has-hover ? rgba(255,255,255,0.05) : transparent);
+                    border-width: 1px;
+                    border-color: pinned ? rgba(59, 130, 246, 0.55)
+                        : (pin-ta.has-hover ? #374151 : transparent);
+                    animate background { duration: 80ms; }
+                    animate border-color { duration: 80ms; }
+
+                    pin-ta := TouchArea { clicked => { root.pin-clicked(); } }
+                    PinIcon {
+                        fill-color: pinned ? #60a5fa : (pin-ta.has-hover ? #64748b : #374151);
+                        x: ((parent.width - self.width) / 1px) / 2 * 1px;
+                        y: ((parent.height - self.height) / 1px) / 2 * 1px;
+                        animate fill-color { duration: 80ms; }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: #141c2b;
+    }
+}
